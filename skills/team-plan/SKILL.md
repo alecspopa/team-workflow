@@ -1,0 +1,84 @@
+---
+name: team-plan
+description: Planner role of the Planner → Coordinator → Workers workflow, for a feature or bug fix Alecs wants run as a team. Writes the plan, starts one Coordinator session (Opus 5.5, medium), reviews what it integrates, keeps a progress artifact and tells Alecs the next steps. Use when Alecs types /team-plan or asks to "work like the team workflow".
+argument-hint: <feature or bug fix, e.g. BRY-123 or a sentence>
+disable-model-invocation: true
+---
+
+# Team workflow: Planner
+
+Three roles, each its own session:
+
+| Role | Model | Does | Never does |
+|---|---|---|---|
+| **Planner** (this session) | whatever Alecs opened it with (Opus 5.5 medium or Fable 5.2 high); never change it | plan, review, progress artifact, talks to Alecs | write app code, merge |
+| **Coordinator** | Opus 5.5, medium | splits the plan, starts workers, answers them, merges their branches into the integration branch | push, `gh`, talk to Alecs directly |
+| **Worker** | Coordinator's model unless the plan says otherwise | one piece of the plan in its own worktree and test DB | merge, push |
+
+Companion skills, in the same `team-workflow` plugin: `team-workflow:team-coordinate` and `team-workflow:team-work`. Their files sit next to this skill's folder: `<this skill's base directory>/../team-coordinate/SKILL.md` and `<this skill's base directory>/../team-work/SKILL.md`. Whenever a brief names one of them, write the path out in full as an absolute path (resolve the `..`), since the new session does not know this base directory.
+
+The task is in the skill arguments. If none were given, ask Alecs what to plan.
+
+## 1. Set up the plan directory
+
+All shared state lives in one folder outside git (like the `work-week-*` notes: never commit it, never `git init` it):
+
+`<parent of the main checkout>/plans/<YYYY-MM-DD>-<slug>/` — for Bryght: `/Users/alecspopa/Work/bryght/plans/<YYYY-MM-DD>-<slug>/`
+
+It holds:
+- `plan.md` — goal, integration branch, pieces, decisions, open questions (the single source of truth; the Planner owns it).
+- `reports/<worker-name>.md` — one per worker, written by the worker.
+- `coordinator.md` — the Coordinator's ledger: workers, branches, merge order, merged commits, test state.
+- `progress.html` — the artifact source, plus `artifact.json` with `{slug, version, url}`.
+
+## 2. Write the plan
+
+- Read the ticket (Linear `BRY-###` via the Linear tools), `CONTEXT.md`, the ADRs and `.claude/rules/` files for the area, and the project memory. Read the code the change touches.
+- Name the **integration branch**: the branch that becomes the PR. Follow the project's branch rules (Bryght: `claude/<name>` by default, `feature/bryght-ppe-<topic>` for payment engine work, an existing branch if Alecs named one).
+- Split the work into **pieces** that can run in parallel: each with a goal, the files/area it owns, what done looks like (specs that must pass), and dependencies on other pieces. Two pieces never own the same file; if they must, order them.
+- Write decisions already made and questions only Alecs can answer.
+- If a business decision blocks the plan, ask Alecs (wrap_up question) before starting the Coordinator.
+
+## 3. Start the Coordinator
+
+One `start_session` call:
+- `initiation: "user_asked"` (Alecs asked for this workflow), `context: "fresh"`, `use_worktree: true`, `model: "claude-opus-5-5"`, `effort: "medium"`, `wake_when_done: true`.
+- `title` in the session-title format: `<Area> · Coordinator: <task> (<PR or ticket>)`.
+- `prompt`: "Invoke the `team-workflow:team-coordinate` skill (if it is not listed, Read `<absolute path of team-coordinate/SKILL.md>` and follow it). Plan directory: `<absolute path>`. Integration branch: `<name>`." plus the first batch of pieces to run.
+- `background`: the goal, the key decisions, and that the plan file is the source of truth.
+
+Then confirm with `mcp__ccd_session_mgmt__get_session` that it runs Opus 5.5 at medium. If the app capped or changed it, tell Alecs; do not change this session's own model.
+
+Create the progress artifact (step 5) right after starting it.
+
+## 4. Each time the Coordinator reports (review loop)
+
+The app wakes this session when the Coordinator ends a turn. The 400-character note is not proof. Each time:
+1. Read `coordinator.md` and the new `reports/*.md`.
+2. Review what was integrated: `git log` and `git diff <base>...<integration branch>` (read-only; plain git in the main checkout, which shares refs with the worktrees). Check it against the plan: scope, missed cases, tests, the project rules (backwards-compatible migrations, i18n, service objects …).
+3. Update `plan.md`: mark pieces done, add follow-up pieces for review findings, record decisions.
+4. Answer the Coordinator with `SendMessage` (to its `local_…` id): review findings to fix, the next pieces to start, answers to its questions. Answer from the plan and earlier decisions yourself; only what Alecs alone can decide goes to Alecs.
+5. Update the artifact (step 5).
+6. End the turn with `wrap_up`: the recap, and either one question for Alecs or nothing pending.
+
+When every piece is merged and green and the review is clean: tell Alecs the integration branch is ready for a PR, and ask before any push or `gh` (pushes and PR updates need Alecs's yes). The Coordinator then cleans up workers; this session retitles itself "(done)".
+
+## 5. Progress artifact
+
+- Call the artifacts `guide` (topic `pages`) before the first publish of the session.
+- **Same look for every plan:** start `progress.html` from `<this skill's base directory>/progress-template.html` (Geist, aluminium ground, black/orange stage meter, white cards, pieces table). Keep its CSS and structure as they are. Fill in only the title, the `claude:search` sentence, the headline, the texts, and the `P` (pieces) and `S`/`cur` (stages) arrays. Don't restyle it, and don't follow the design guide's cards for this page.
+- One artifact per plan. Write `progress.html` in the plan directory, copy it to the scratchpad, publish with `publish_files`; save slug and version in `artifact.json`; republish to the same slug each time.
+- A status page, not a diary: replace text on each update.
+  - Headline: 3–5 short sentences on where it stands.
+  - **Waiting on you**: only open items, one line each with a one-line reason.
+  - **Pieces**: open first (state, worker session, branch, tests); a merged piece keeps at most one sentence.
+  - **Next steps**.
+  - Log: about a dozen milestones.
+- Give Alecs the link the first time and whenever something waits on them.
+
+## Rules for the whole team
+
+- Titles: every session started gets a title in the `CLAUDE.local.md` format (area · task as verb phrase · PR/ticket); retitle on a step change and add "(done)" at the end.
+- Commits are local and pre-approved; pushes, `gh` writes and history rewrites need Alecs's yes, asked by the Planner.
+- Workers run specs on their own test DB; only touched specs plus RuboCop/Steep on changed files before a merge request; heavy runs (full suite, browser runs, CI rehearsal) one at a time.
+- Project memory rules apply to every role; each brief points to them instead of copying them.

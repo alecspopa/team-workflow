@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TITLE</title>
+<meta name="claude:search" content="Status page for TASK. It shows a progress meter of the plan's stages, what waits on the owner, each piece's state, next steps and a short log. It works like a project status board.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eee);--mut:light-dark(#555,#a6a8ad);--acc:#ff4f00;--rule:light-dark(#cfd1d5,#2c2f33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.w{max-width:1100px;margin:auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:700}
+h2{font-size:22px;margin:0 0 12px}
+p{max-width:70ch;margin:0 0 10px}
+.scale{display:flex;gap:4px;margin:20px 0 6px}
+.scale div{flex:1;height:44px;background:var(--rule);border-radius:3px;display:grid;place-items:center;font-size:13px;color:var(--mut)}
+.scale .done{background:var(--ink);color:var(--bg)}.scale .now{background:var(--acc);color:#fff}
+.lbl{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+section{background:var(--card);padding:20px;border-radius:6px}
+ul{margin:0;padding-left:18px}li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:500;color:var(--mut)}
+.st{font-weight:700}.st.run{color:var(--acc)}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div class="band"><div class="w">
+<h1>HEADLINE: where it stands, as a finding</h1>
+<p>3–5 short sentences on where it stands.</p>
+<div class="scale" id="scale"></div>
+<div class="lbl">STAGE LEGEND, e.g. P0 merge · P1–P8 ports · K full test sweep · PR</div>
+</div></div>
+<div class="band" style="padding-top:0"><div class="w grid">
+<section><h2>Waiting on you</h2><p>Nothing right now.</p></section>
+<section><h2>Next steps</h2><ul>
+<li>NEXT STEP</li>
+</ul></section>
+</div></div>
+<div class="band" style="padding-top:0"><div class="w"><section>
+<h2>Pieces</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Piece</th><th>Scope</th><th>State</th></tr></thead><tbody id="pcs"></tbody></table></div>
+</section></div></div>
+<div class="band" style="padding-top:0"><div class="w"><section>
+<h2>Log</h2><ul>
+<li>DATE: MILESTONE</li>
+</ul>
+<p class="lbl" style="margin-top:12px">Integration branch <code>BRANCH</code></p>
+</section></div></div>
+<script>{
+// Pieces: [id, scope, state]; open pieces first. State "running" is drawn in the accent colour.
+const P=[["P0","SCOPE","running"],["P1","SCOPE","waiting"]];
+document.getElementById('pcs').innerHTML=P.map(p=>`<tr><td><b>${p[0]}</b></td><td>${p[1]}</td><td class="st ${p[2]=='running'?'run':''}">${p[2]}</td></tr>`).join('');
+// Stages of the meter; cur = index of the current stage (earlier ones are drawn done).
+const S=["P0","P1–P8","K","PR"],cur=0;
+document.getElementById('scale').innerHTML=S.map((s,i)=>`<div class="${i<cur?'done':i==cur?'now':''}">${s}</div>`).join('');
+}</script>
+</body></html>
