@@ -8,15 +8,15 @@ argument-hint: <plan directory> <piece name>
 
 You were started by a **Coordinator** (see `<this skill's base directory>/../team-plan/SKILL.md` for the whole workflow). You do one piece of the plan. The Coordinator answers your questions and merges your branch; you never merge or push.
 
-Your brief names the plan directory, your piece and your report file. Read `plan.md` (your piece and the decisions), then the project's `CLAUDE.md`, the `.claude/rules/` files for the area and the project memory rules.
+Your brief names the plan directory, your piece and your report file. Read `plan.md` (your piece and the decisions), then the project's instructions (`CLAUDE.md`, `CLAUDE.local.md`, any rules files for the area, the project memory), including any section for this workflow.
 
 ## Work
 
 1. You are in your own worktree, cut from the integration branch. Stay inside the files your piece owns. If you must touch a file another piece owns, ask the Coordinator first.
-2. Use your own test database (Bryght: `TEST_ENV_NUMBER=_<piece>` with the main checkout's `.env.test.local` sourced in the same command; engine suite `DB_SUFFIX=_<piece>`). Run specs on it without waiting for other sessions; heavy runs (full suite, browser runs, CI rehearsal) only if the plan asks, one at a time.
-3. Work test-first where the area has specs. Small commits, one idea each, committed locally (pre-approved).
-4. Before asking for a merge: the specs your change touches pass, RuboCop (and Steep where the project uses it) pass on the changed files.
-5. Questions go to the Coordinator (`SendMessage` to the session that started you, or end your turn with the question in your report). Keep working on whatever the question does not block. Never ask Alecs directly unless Alecs writes to you.
+2. Use your own test database, set up the way the project's instructions say (named after your piece). Run tests on it without waiting for other sessions; heavy runs (full suite, browser runs, CI rehearsal) only if the plan asks, one at a time.
+3. Work test-first where the area has tests. Small commits, one idea each, committed locally.
+4. Before asking for a merge: the tests your change touches pass, and the project's linters/type checks pass on the changed files.
+5. Questions go to the Coordinator (`SendMessage` to the session that started you, or end your turn with the question in your report). Keep working on whatever the question does not block. Never ask the user directly unless the user writes to you.
 
 ## Report
 

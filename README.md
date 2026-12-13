@@ -11,7 +11,3 @@ The skills refer to each other by plugin skill name and by paths relative to the
 ## Install
 
 It lives in the Claude config's `skills/` folder (`~/.claude.work/skills/team-workflow`), where Claude Code loads it as `team-workflow@skills-dir`. Edits take effect in a new session, or after `/reload-plugins`.
-
-## Project-specific parts
-
-Some steps name Bryght conventions (plan folder under `~/Work/bryght/plans/`, `TEST_ENV_NUMBER` test databases, branch prefixes, the user's name). Other projects follow their own `CLAUDE.md` and memory rules in those places.
