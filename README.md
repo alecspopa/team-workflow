@@ -10,4 +10,17 @@ The skills refer to each other by plugin skill name and by paths relative to the
 
 ## Install
 
-It lives in the Claude config's `skills/` folder (`~/.claude.work/skills/team-workflow`), where Claude Code loads it as `team-workflow@skills-dir`. Edits take effect in a new session, or after `/reload-plugins`.
+This repo is also a plugin marketplace named `alecspopa`. In Claude Code:
+
+```
+/plugin marketplace add alecspopa/team-workflow
+/plugin install team-workflow@alecspopa
+```
+
+Or from a shell: `claude plugin marketplace add alecspopa/team-workflow`, then `claude plugin install team-workflow@alecspopa`.
+
+To get a new version: `claude plugin marketplace update alecspopa`, then `claude plugin update team-workflow@alecspopa`, and start a new session. Bump `version` in `.claude-plugin/plugin.json` with each release, or installs keep the cached copy.
+
+## Developing
+
+Clone the repo into the Claude config's `skills/` folder and Claude Code loads it directly as `team-workflow@skills-dir`, with edits taking effect after `/reload-plugins`. Don't keep that clone while the marketplace version is installed too, or every skill appears twice.

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "alecspopa",
+  "owner": {
+    "name": "Alecs Popa"
+  },
+  "description": "Alecs Popa's Claude Code plugins.",
+  "plugins": [
+    {
+      "name": "team-workflow",
+      "source": "./",
+      "description": "Planner → Coordinator → Workers workflow: /team-plan writes a plan, a Coordinator session runs worker sessions in their own worktrees and merges them into one integration branch."
+    }
+  ]
+}
