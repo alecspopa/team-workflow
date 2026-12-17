@@ -1,62 +1,244 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-plan="PLAN-FOLDER-NAME"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TITLE</title>
-<meta name="claude:search" content="Status page for TASK. It shows a progress meter of the plan's stages, what waits on the owner, each piece's state, next steps and a short log. It works like a project status board.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap">
+<meta name="claude:search" content="Status page for TASK. It shows when it was last updated, what is being built, each step of the plan with its state and progress, the open questions and blockers, and an ordered checklist of manual steps with copy buttons. It works like a project status board.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eee);--mut:light-dark(#555,#a6a8ad);--acc:#ff4f00;--rule:light-dark(#cfd1d5,#2c2f33)}
+/* Layout: one column. Header (when, what, meter, where it stands), then what the owner must answer or do, then the plan's steps. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--well:light-dark(#f1f2f4,#131416);--ink:light-dark(#111,#eee);--mut:light-dark(#555,#a6a8ad);--acc:#ff4f00;--acct:light-dark(#b23a00,#ff8a52);--rule:light-dark(#cfd1d5,#2c2f33);--sans:Geist,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.w{max-width:1100px;margin:auto}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:700}
-h2{font-size:22px;margin:0 0 12px}
-p{max-width:70ch;margin:0 0 10px}
-.scale{display:flex;gap:4px;margin:20px 0 6px}
-.scale div{flex:1;height:44px;background:var(--rule);border-radius:3px;display:grid;place-items:center;font-size:13px;color:var(--mut)}
-.scale .done{background:var(--ink);color:var(--bg)}.scale .now{background:var(--acc);color:#fff}
-.lbl{font-size:13px;color:var(--mut)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+#page{max-width:960px;margin:auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;gap:20px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:16px;margin:0;font-weight:500}
+p{margin:0;max-width:72ch}
+a{color:inherit}
+code,pre{font-family:var(--mono);font-size:14px}
+code{overflow-wrap:anywhere}
+header{display:grid;gap:12px}
+.upd,.refs,.sub,.note{font-size:14px;color:var(--mut)}
+.upd time{color:var(--ink);font-weight:500}
+.needs{background:var(--card);border-left:4px solid var(--rule);border-radius:0 6px 6px 0;padding:10px 14px;max-width:none}
+.needs.yes{border-color:var(--acc);font-weight:500}
 section{background:var(--card);padding:20px;border-radius:6px}
-ul{margin:0;padding-left:18px}li{margin-bottom:6px}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
-td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
-th{font-weight:500;color:var(--mut)}
-.st{font-weight:700}.st.run{color:var(--acc)}
-code{font-size:14px;overflow-wrap:anywhere}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+
+/* Meter: one block per step, drawn from the step list. */
+.meter{display:flex;gap:4px;margin-top:4px}
+.meter div{flex:1;height:44px;border-radius:3px;background:var(--rule);color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;font-size:13px;white-space:nowrap;position:relative;overflow:hidden}
+.meter span{overflow:hidden;text-overflow:ellipsis}
+.meter .done{background:var(--ink);color:var(--bg)}
+.meter .running{background:var(--acc);color:#111}
+.meter .running[style]::before,.meter .running[style]::after{content:"";position:absolute;left:0;bottom:0;height:5px}
+.meter .running[style]::before{width:100%;background:#1113}
+.meter .running[style]::after{width:var(--p);background:#111}
+.meter .blocked{background:repeating-linear-gradient(135deg,var(--card) 0 6px,color-mix(in srgb,var(--acc) 40%,var(--card)) 6px 9px);box-shadow:inset 0 0 0 2px var(--acc);color:var(--ink)}
+@media(max-width:700px){.meter span{display:none}}
+
+.pill{font-size:13px;font-weight:500;line-height:1.5;padding:0 8px;border-radius:99px;border:1px solid var(--rule);color:var(--mut);white-space:nowrap}
+
+/* Questions and blockers */
+.qs{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.qs>li{border-left:3px solid var(--rule);padding-left:14px;display:grid;gap:4px}
+.qs>li[data-k=blocking]{border-color:var(--acc)}
+.qs>li[data-k=blocking] .pill{border-color:var(--acc);color:var(--acct)}
+.qs .id{margin-right:6px}
+.qs ul{list-style:none;margin:0;padding:0}
+.qs ul b{margin-right:6px}
+.note{margin-top:14px}
+
+/* Checklist: one executable per block; the script adds the copy icons and the ticks. */
+.todo{margin:0;padding-left:1.7em;display:grid;gap:18px}
+.todo>li::marker{font-weight:700}
+.todo>li>*+*{margin-top:6px}
+.todo input{margin:0 8px 0 0;width:16px;height:16px;vertical-align:-2px;accent-color:var(--acc)}
+.todo .ticked>*{opacity:.5}
+.todo .ticked>p:first-child b{text-decoration:line-through}
+.cmd{position:relative}
+pre{margin:0;padding:10px 46px 10px 12px;background:var(--well);border:1px solid var(--rule);border-radius:4px;line-height:1.5;overflow-x:auto}
+pre.text{white-space:pre-wrap;font-family:var(--sans);font-size:15px}
+.copy{position:absolute;top:6px;right:6px;min-width:30px;height:30px;display:grid;place-items:center;padding:0 6px;border:1px solid var(--rule);border-radius:4px;background:var(--card);color:var(--mut);font:500 12px var(--sans);cursor:pointer}
+.copy:hover{color:var(--ink);border-color:var(--ink)}
+.copy.ok{color:var(--acct);border-color:var(--acct)}
+.open{font:500 14px/1.4 var(--sans);padding:8px 14px;border-radius:4px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;display:inline-block}
+:is(.copy,.open,input,a):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* Plan */
+.steps{list-style:none;margin:0;padding:0}
+.steps>li{display:grid;grid-template-columns:2ch 1fr auto;gap:4px 12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--rule)}
+.steps>li:first-child{border-top:0;padding-top:0}
+.steps>li:last-child{padding-bottom:0}
+.steps>li>*{grid-column:2/-1}
+.steps>li>.n{grid-column:1;color:var(--mut);font-variant-numeric:tabular-nums}
+.steps>li>h3{grid-column:2}
+.steps>li>.pill{grid-column:3}
+.steps [data-s=done]>h3,.steps [data-s=next]>h3{color:var(--mut)}
+.steps [data-s=done]>.pill{color:var(--ink);border-color:var(--ink)}
+.steps [data-s=running]>h3,.steps [data-s=blocked]>h3{font-weight:700}
+.steps [data-s=running]>.pill{background:var(--acc);border-color:var(--acc);color:#111}
+.steps [data-s=blocked]>.pill{border-color:var(--acc);color:var(--acct)}
+.pieces{list-style:none;margin:4px 0 0;padding:0;font-size:15px}
+.pieces li{display:grid;grid-template-columns:5ch 1fr auto;gap:2px 12px;padding:6px 0;border-top:1px dashed var(--rule)}
+.pieces .st{color:var(--mut);font-weight:500}
+.pieces [data-s=running] .st{color:var(--acct)}
+@media(max-width:600px){.pieces li{grid-template-columns:5ch 1fr}.pieces .st{grid-column:2}}
+</style></head>
 <body>
-<div class="band"><div class="w">
-<h1>HEADLINE: where it stands, as a finding</h1>
-<p>3–5 short sentences on where it stands.</p>
-<div class="scale" id="scale"></div>
-<div class="lbl">STAGE LEGEND, e.g. P0 merge · P1–P8 ports · K full test sweep · PR</div>
-</div></div>
-<div class="band" style="padding-top:0"><div class="w grid">
-<section><h2>Waiting on you</h2><p>Nothing right now.</p></section>
-<section><h2>Next steps</h2><ul>
-<li>NEXT STEP</li>
-</ul></section>
-</div></div>
-<div class="band" style="padding-top:0"><div class="w"><section>
-<h2>Pieces</h2>
-<div class="scroll"><table class="stack"><thead><tr><th>Piece</th><th>Scope</th><th>State</th></tr></thead><tbody id="pcs"></tbody></table></div>
-</section></div></div>
-<div class="band" style="padding-top:0"><div class="w"><section>
-<h2>Log</h2><ul>
-<li>DATE: MILESTONE</li>
+<div id="page">
+
+<header>
+<!-- Stamp: at every publish run  date '+datetime="%Y-%m-%dT%H:%M%z">%-d %b %Y, %H:%M %Z'  and paste its output over the same part of the <time> tag. Never a guessed time. -->
+<p class="upd">Updated <time id="upd" datetime="2026-01-31T14:05+0100">31 Jan 2026, 14:05 CET</time><span id="ago"></span></p>
+<!-- The task's name, and what is being built in two or three sentences. Both stay the same from update to update. -->
+<h1>TASK NAME</h1>
+<p>WHAT IS BEING BUILT: what it does and for whom, and what is left out.</p>
+<p class="refs"><code>INTEGRATION-BRANCH</code> (not pushed) · TICKET · plan <code>PLAN-FOLDER</code></p>
+<div class="meter" id="meter"></div>
+<!-- One or two sentences, replaced on every update. No test counts or commit lists: those go on the step's own line. -->
+<p><b>Now:</b> WHERE IT STANDS.</p>
+<p class="needs" id="needs"></p>
+</header>
+
+<!-- Only what the owner alone can answer, and blockers outside the team. At most 7. Leave the <ol> empty when there are none: the section then disappears.
+     data-k: "blocking" (a step waits for the answer), "open" (work goes on with the default), "external" (waiting on someone else; nothing for the owner to do).
+     Ids (Q1, Q2 …) are never reused. An answered question is removed, and its answer goes into plan.md. -->
+<section id="questions"><h2>Questions and blockers</h2>
+<ol class="qs">
+<li data-k="blocking">
+<p><b class="id">Q1</b>THE QUESTION, IN ONE SENTENCE?</p>
+<ul><li><b>a</b> FIRST OPTION</li><li><b>b</b> SECOND OPTION</li></ul>
+<p class="sub"><span class="pill">Blocks step 3</span> Without an answer: WHAT STAYS BLOCKED AND WHAT GOES ON.</p>
+</li>
+<li data-k="open">
+<p><b class="id">Q2</b>THE QUESTION?</p>
+<p class="sub"><span class="pill">Not blocking</span> Default: WHAT IS BUILT UNLESS THE OWNER SAYS OTHERWISE.</p>
+</li>
+<li data-k="external">
+<p><b class="id">B1</b>WHAT IS MISSING, FROM WHOM, SINCE WHEN.</p>
+<p class="sub"><span class="pill">Waiting on WHO</span> Blocks WHAT.</p>
+</li>
+</ol>
+<p class="note">Answer in the Planner session, for example <code>Q1: a</code>.</p>
+</section>
+
+<!-- Manual steps for the owner, in the order to do them. One action per item: a title that says what and where, then at most one <pre> (a command, or class="text" for a text to paste) or one link, then what to expect.
+     Write commands as plain text inside <pre> (escape only & and <). data-id is never reused; a step that is done is removed. Leave the <ol> empty when there are none. -->
+<section id="todo"><h2>Your checklist</h2>
+<ol class="todo">
+<li data-id="c1">
+<p><b>WHAT TO DO.</b> WHERE (Terminal in the main checkout, a dashboard …).</p>
+<pre>THE COMMAND, ON ONE LINE</pre>
+<p class="sub">Expect: WHAT A GOOD RESULT LOOKS LIKE. Unblocks step 5.</p>
+</li>
+<li data-id="c2">
+<p><b>WHAT TO SEND OR PASTE.</b> WHERE.</p>
+<pre class="text">THE TEXT TO PASTE</pre>
+</li>
+<li data-id="c3">
+<p><b>WHAT TO CHECK BY HAND.</b></p>
+<p><a class="open" href="https://example.com/">Open WHAT</a></p>
+<p class="sub">Expect: WHAT TO SEE.</p>
+</li>
+</ol>
+<p class="note">Ticks are kept in this browser only. Tell the Planner when a step is done or fails.</p>
+</section>
+
+<!-- Every step of the plan, in order. data-s: done, running, blocked, next. data-p="2/3" is a count that says how far the step is (pieces merged of pieces, tests passed of tests); data-short is the meter's label (one word, at most 10 characters).
+     A done step is one line: what landed and the commit. A step that has not started is one line: what it waits for. Only a running or blocked step lists its pieces. -->
+<section id="plan"><h2>Plan</h2>
+<ol class="steps" id="steps">
+<li data-s="done" data-short="SHORT">
+<h3>STEP NAME</h3>
+<p class="sub">Merged <code>COMMIT</code>. TESTS THAT RAN, AND WHAT DID NOT RUN.</p>
+</li>
+<li data-s="running" data-p="1/2" data-short="SHORT">
+<h3>STEP NAME</h3>
+<p class="sub">THE FACT THAT SAYS HOW FAR IT IS.</p>
+<ul class="pieces">
+<li data-s="merged"><b>P2</b><span>SCOPE, ONE LINE</span><span class="st">merged <code>COMMIT</code></span></li>
+<li data-s="running"><b>P3</b><span>SCOPE, ONE LINE</span><span class="st">running</span></li>
 </ul>
-<p class="lbl" style="margin-top:12px">Integration branch <code>BRANCH</code></p>
-</section></div></div>
-<script>{
-// Pieces: [id, scope, state]; open pieces first. State "running" is drawn in the accent colour.
-const P=[["P0","SCOPE","running"],["P1","SCOPE","waiting"]];
-document.getElementById('pcs').innerHTML=P.map(p=>`<tr><td><b>${p[0]}</b></td><td>${p[1]}</td><td class="st ${p[2]=='running'?'run':''}">${p[2]}</td></tr>`).join('');
-// Stages of the meter; cur = index of the current stage (earlier ones are drawn done).
-const S=["P0","P1–P8","K","PR"],cur=0;
-document.getElementById('scale').innerHTML=S.map((s,i)=>`<div class="${i<cur?'done':i==cur?'now':''}">${s}</div>`).join('');
-}</script>
+</li>
+<li data-s="blocked" data-short="SHORT">
+<h3>STEP NAME</h3>
+<p class="sub">Waits for Q1.</p>
+</li>
+<li data-s="next" data-short="SHORT">
+<h3>STEP NAME</h3>
+<p class="sub">After step 2.</p>
+</li>
+</ol>
+</section>
+
+</div>
+<script>
+// Everything shown is written in the HTML above. This script only derives from it: the meter and step numbers,
+// the line that says what is needed, the age of the stamp, the copy icons and the ticks.
+function render(){
+  const all=(s,r=document)=>[...r.querySelectorAll(s)];
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+  const n=(count,word)=>count+' '+word+(count==1?'':'s');
+
+  // Steps: number, state pill, and one meter block each.
+  const meter=document.getElementById('meter');meter.replaceChildren();
+  all('#steps>li').forEach((li,i)=>{
+    const state=li.dataset.s||'next',h=li.querySelector('h3'),[done,of]=(li.dataset.p||'').split('/').map(Number);
+    li.prepend(el('span','n',i+1));
+    h.after(el('span','pill',state+(of?' · '+done+'/'+of:'')));
+    const block=el('div',state);block.title=h.textContent+': '+state;
+    block.append(el('b','',i+1),el('span','',li.dataset.short||h.textContent));
+    if(of)block.style.setProperty('--p',100*done/of+'%');
+    meter.append(block);
+  });
+
+  // What is needed, counted from the two lists; an empty list takes its section away.
+  const qs=all('#questions .qs>li'),blocking=qs.filter(q=>q.dataset.k=='blocking').length,
+    open=qs.filter(q=>q.dataset.k=='open').length,outside=qs.length-blocking-open,todo=all('#todo .todo>li').length;
+  for(const id of['questions','todo']){const s=document.getElementById(id);if(s&&!s.querySelector('ol>li'))s.remove()}
+  const parts=[];
+  if(blocking)parts.push(n(blocking,'blocking question'));
+  if(open)parts.push(n(open,'open question'));
+  if(todo)parts.push(n(todo,'checklist step'));
+  const needs=document.getElementById('needs');
+  needs.textContent=(parts.length?'Needs you: '+parts.join(', ')+'.':'Nothing needed from you right now.')+(outside?' Outside the team: '+n(outside,'blocker')+'.':'');
+  needs.classList.toggle('yes',parts.length>0);
+
+  // Age of the stamp, from the time written into the page.
+  const stamp=document.getElementById('upd'),ago=document.getElementById('ago');
+  const at=new Date(stamp.dateTime.replace(/([+-]\d\d)(\d\d)$/,'$1:$2'));
+  const age=()=>{const m=Math.round((Date.now()-at)/6e4);
+    ago.textContent=isNaN(m)?'':' · '+(m<1?'just now':m<60?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago')};
+  age();clearInterval(render.timer);render.timer=setInterval(age,6e4);
+
+  // Copy icon inside every <pre>. If the frame refuses the clipboard, the text is selected and the button says which keys to press.
+  const icon=d=>'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+  const copyIcon=icon('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3v-.5a1 1 0 0 0-1-1h-7a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1H3"/>'),okIcon=icon('<path d="M3 8.5l3.5 3.5L13 4.5"/>');
+  for(const pre of all('pre')){
+    const box=el('div','cmd'),b=el('button','copy');b.type='button';b.title='Copy';b.setAttribute('aria-label','Copy');b.innerHTML=copyIcon;
+    b.onclick=async()=>{
+      let ok=true;
+      try{await navigator.clipboard.writeText(pre.textContent.trim())}
+      catch{
+        const r=document.createRange();r.selectNodeContents(pre);getSelection().removeAllRanges();getSelection().addRange(r);
+        try{ok=document.execCommand('copy')}catch{ok=false}
+      }
+      b.classList.toggle('ok',ok);
+      if(ok)b.innerHTML=okIcon;else b.textContent=/Mac|iP/.test(navigator.platform)?'Press ⌘C':'Press Ctrl+C';
+      setTimeout(()=>{b.classList.remove('ok');b.innerHTML=copyIcon},ok?1500:4000)};
+    pre.replaceWith(box);box.append(pre,b);
+  }
+
+  // Ticks on the checklist, kept per plan in this browser.
+  const key='team-workflow-ticks:'+document.documentElement.dataset.plan;let ticks={};
+  try{ticks=JSON.parse(localStorage.getItem(key))||{}}catch{}
+  all('#todo .todo>li[data-id]').forEach((li,i)=>{
+    const c=el('input');c.type='checkbox';c.id='tick-'+li.dataset.id;c.setAttribute('aria-label','Step '+(i+1)+' done');
+    const set=()=>li.classList.toggle('ticked',c.checked);c.checked=!!ticks[li.dataset.id];set();
+    c.onchange=()=>{set();ticks[li.dataset.id]=c.checked;try{localStorage.setItem(key,JSON.stringify(ticks))}catch{}};
+    (li.querySelector('p')||li).prepend(c);
+  });
+}
+render();
+</script>
 </body></html>

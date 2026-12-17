@@ -66,15 +66,17 @@ When every piece is merged and green and the review is clean: tell the user the 
 ## 5. Progress artifact
 
 - Call the artifacts `guide` (topic `pages`) before the first publish of the session.
-- **Same look for every plan:** start `progress.html` from `<this skill's base directory>/progress-template.html` (Geist, aluminium ground, black/orange stage meter, white cards, pieces table). Keep its CSS and structure as they are. Fill in only the title, the `claude:search` sentence, the headline, the texts, and the `P` (pieces) and `S`/`cur` (stages) arrays. Don't restyle it, and don't follow the design guide's cards for this page.
-- One artifact per plan. Write `progress.html` in the plan directory, copy it to the scratchpad, publish with `publish_files`; save slug and version in `artifact.json`; republish to the same slug each time.
-- A status page, not a diary: replace text on each update.
-  - Headline: 3–5 short sentences on where it stands.
-  - **Waiting on you**: only open items, one line each with a one-line reason.
-  - **Pieces**: open first (state, worker session, branch, tests); a merged piece keeps at most one sentence.
-  - **Next steps**.
-  - Log: about a dozen milestones.
-- Give the user the link the first time and whenever something waits on them.
+- **Same look for every plan:** start `progress.html` from `<this skill's base directory>/progress-template.html`. Keep its CSS and script as they are, and don't follow the design guide's cards for this page. Everything shown is written as HTML in the body; the script only derives from it (the meter, step numbers, the "Needs you" line, the stamp's age, the copy icons, ticks). The fill-in rules are HTML comments in the template; keep them in `progress.html`.
+- One artifact per plan. Write `progress.html` in the plan directory, copy it to the scratchpad, publish with `publish_files`; save slug and version in `artifact.json`; republish to the same slug each time. Set `data-plan` on `<html>` to the plan folder's name once and never change it.
+- A status page for a technical reader, not a diary: replace text on each update, and write facts (commits, counts, what did not run), not summaries of summaries. There is no log and no "next steps" list; `coordinator.md` and `git log` have the history.
+  - **Stamp**: at every publish run `date '+datetime="%Y-%m-%dT%H:%M%z">%-d %b %Y, %H:%M %Z'` and paste its output over the same part of the `<time>` tag, so the attribute and the visible text come from one run. Never a guessed time.
+  - **Title and what is being built**: the task's name and two or three sentences. Written once; changed only when the scope changes.
+  - **Now**: one or two sentences on where it stands. No test counts or commit lists here.
+  - **Questions and blockers**: only what the user alone can answer, and blockers outside the team. At most 7. Each is one sentence ending in a question mark, with lettered options where there are any, a pill (`Blocks step N`, `Not blocking`, `Waiting on <who>`), and what happens without an answer or the default that is built meanwhile. Ids (Q1, B1 …) are never reused. An answered question leaves the page; its answer goes into `plan.md`. Notes "to know" and work from outside the plan do not go here: say them in the session.
+  - **Your checklist**: the user's manual steps in the order to do them. One action per item: what and where, at most one `<pre>` (a command on one line, or `class="text"` for a text to paste) or one link, and what a good result looks like. Write the exact command or text, never a pointer to a file that holds it. `data-id` is never reused; a done step leaves the page.
+  - **Plan**: every step in order, with `data-s` (done, running, blocked, next), `data-p` (a count that says how far the step is: pieces merged of pieces, tests passed of tests) and `data-short` (the meter's label). A done step keeps one line: what landed, the commit, the tests that ran and what did not run. A step not started keeps one line: what it waits for. Only a running or blocked step lists its pieces (state, and what each waits for). A blocked step names the question or checklist it waits for.
+  - Leave a list empty when there is nothing; its section then disappears and the header says "Nothing needed from you right now."
+- Give the user the link the first time and whenever a blocking question or a checklist step is added.
 
 ## Rules for the whole team
 
