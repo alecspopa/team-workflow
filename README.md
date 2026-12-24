@@ -2,9 +2,17 @@
 
 A Claude Code plugin that runs a feature or bug fix as a team of sessions:
 
-- **Planner** (`/team-workflow:team-plan <task>`) writes the plan into a plan directory outside git, starts one Coordinator session, reviews what it integrates, keeps a progress artifact and is the only role that talks to the user.
-- **Coordinator** (`team-workflow:team-coordinate`) splits the plan into pieces, starts one Worker session per piece, answers their questions and merges their branches into the integration branch.
+- **Planner** (`/team-workflow:team-plan <task>`) owns the feature. It writes the requirements into a plan directory outside git, hands the whole build to one Coordinator session, accepts the result or sends it back, keeps a progress artifact and is the only role that talks to the user.
+- **Coordinator** (`team-workflow:team-coordinate`) owns the build. It splits the requirements into pieces, runs as many Worker sessions in parallel as it can handle, answers their questions, merges their branches into the integration branch and opens the PR. Then it reviews the result against every requirement and says whether it is satisfied or the work needs more.
 - **Worker** (`team-workflow:team-work`) does one piece in its own worktree and test database, commits locally and asks the Coordinator for a merge.
+
+The flow:
+
+1. The Planner writes `requirements.md` (numbered requirements, each with a way to check it) and briefs the Coordinator.
+2. The Coordinator writes its breakdown, starts the workers and merges their branches as they finish.
+3. The Coordinator opens the PR, once the user has said yes to the push.
+4. The Coordinator reviews the integrated branch against the requirements. If a requirement is not met, it starts more workers and reviews again.
+5. When the Coordinator is satisfied, the Planner checks the review and accepts, or sends findings back.
 
 The skills refer to each other by plugin skill name and by paths relative to their own folder, so the plugin works wherever it is installed.
 

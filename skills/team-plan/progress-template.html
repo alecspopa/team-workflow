@@ -102,7 +102,7 @@ pre.text{white-space:pre-wrap;font-family:var(--sans);font-size:15px}
 
 <!-- Only what the owner alone can answer, and blockers outside the team. At most 7. Leave the <ol> empty when there are none: the section then disappears.
      data-k: "blocking" (a step waits for the answer), "open" (work goes on with the default), "external" (waiting on someone else; nothing for the owner to do).
-     Ids (Q1, Q2 …) are never reused. An answered question is removed, and its answer goes into plan.md. -->
+     Ids (Q1, Q2 …) are never reused. An answered question is removed, and its answer goes into requirements.md. -->
 <section id="questions"><h2>Questions and blockers</h2>
 <ol class="qs">
 <li data-k="blocking">
@@ -144,7 +144,7 @@ pre.text{white-space:pre-wrap;font-family:var(--sans);font-size:15px}
 <p class="note">Ticks are kept in this browser only. Tell the Planner when a step is done or fails.</p>
 </section>
 
-<!-- Every step of the plan, in order. data-s: done, running, blocked, next. data-p="2/3" is a count that says how far the step is (pieces merged of pieces, tests passed of tests); data-short is the meter's label (one word, at most 10 characters).
+<!-- Every step, in order: Requirements, the Coordinator's steps from its breakdown, PR, Requirements review, Acceptance. data-s: done, running, blocked, next. data-p="2/3" is a count that says how far the step is (pieces merged of pieces, requirements met of requirements); data-short is the meter's label (one word, at most 10 characters).
      A done step is one line: what landed and the commit. A step that has not started is one line: what it waits for. Only a running or blocked step lists its pieces. -->
 <section id="plan"><h2>Plan</h2>
 <ol class="steps" id="steps">

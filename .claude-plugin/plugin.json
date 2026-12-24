@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "team-workflow",
-  "version": "0.2.0",
-  "description": "Planner → Coordinator → Workers workflow: /team-plan writes a plan, a Coordinator session runs worker sessions in their own worktrees and merges them into one integration branch.",
+  "version": "0.3.0",
+  "description": "Planner → Coordinator → Workers workflow: /team-plan writes the requirements, a Coordinator session runs parallel worker sessions in their own worktrees, merges them into one integration branch, opens the PR and reviews the result against the requirements.",
   "author": {
     "name": "Alecs Popa"
   },
