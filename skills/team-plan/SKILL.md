@@ -1,6 +1,6 @@
 ---
 name: team-plan
-description: Planner role of the Planner → Coordinator → Workers workflow, for a feature or bug fix the user wants run as a team. The Planner owns the feature. It writes the requirements and the brief, hands the whole build to one Coordinator session (Opus 5.5, medium), asks it to review the result against the requirements, accepts it or sends it back, keeps a progress artifact and talks to the user. Use when the user types /team-workflow:team-plan or asks to "work like the team workflow".
+description: Planner role of the Planner → Coordinator → Workers workflow, for a feature or bug fix the user wants run as a team. The Planner owns the feature. It writes the requirements and the brief, hands the whole build to one Coordinator session (Opus 5.6, medium), asks it to review the result against the requirements, accepts it or sends it back, keeps a progress artifact and talks to the user. Use when the user types /team-workflow:team-plan or asks to "work like the team workflow".
 argument-hint: "<feature or bug fix: a ticket id or a sentence>"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ Three roles, each its own session:
 
 | Role | Model | Owns | Never does |
 |---|---|---|---|
-| **Planner** (this session) | whatever the user opened it with (e.g. Opus 5.5 medium or Fable 5.2 high); never change it | the feature: requirements, brief, acceptance, progress artifact, talking to the user | write app code, split the work, merge |
-| **Coordinator** | Opus 5.5, medium | the build: splits the requirements into pieces, runs as many workers in parallel as it can handle, merges their branches, makes the commits and PRs, reviews the result against the requirements | change the requirements, talk to the user directly |
+| **Planner** (this session) | whatever the user opened it with (e.g. Opus 5.6 medium or Fable 5.2 high); never change it | the feature: requirements, brief, acceptance, progress artifact, talking to the user | write app code, split the work, merge |
+| **Coordinator** | Opus 5.6, medium | the build: splits the requirements into pieces, runs as many workers in parallel as it can handle, merges their branches, makes the commits and PRs, reviews the result against the requirements | change the requirements, talk to the user directly |
 | **Worker** | Coordinator's model unless the Coordinator says otherwise | one piece in its own worktree and test DB | merge, push |
 
 You say **what** must be true when the feature is done. The Coordinator decides **how** the work is split and run. Don't do its job: no pieces, no file ownership, no picking what runs next.
@@ -54,12 +54,12 @@ If a business decision blocks the requirements, ask the user (wrap_up question) 
 
 One `start_session` call:
 
-- `initiation: "user_asked"` (the user asked for this workflow), `context: "fresh"`, `use_worktree: true`, `model: "claude-opus-5-5"`, `effort: "medium"`, `wake_when_done: true`.
+- `initiation: "user_asked"` (the user asked for this workflow), `context: "fresh"`, `use_worktree: true`, `model: "claude-opus-5-6"`, `effort: "medium"`, `wake_when_done: true`.
 - `title` in the session-title format: `<Area> · Coordinator: <task> (<PR or ticket>)`.
 - `prompt` (the brief): "Invoke the `team-workflow:team-coordinate` skill (if it is not listed, Read `<absolute path of team-coordinate/SKILL.md>` and follow it). Plan directory: `<absolute path>`. Integration branch: `<name>`. The build is yours: split `requirements.md` into pieces, run as many workers in parallel as you can handle, integrate their work, open the PR as **Delivery** allows, then review the result against every requirement and report whether you are satisfied or it needs more work."
 - `background`: the goal, the key decisions, and that `requirements.md` is the source of truth.
 
-Then confirm with `mcp__ccd_session_mgmt__get_session` that it runs Opus 5.5 at medium. If the app capped or changed it, tell the user; do not change this session's own model.
+Then confirm with `mcp__ccd_session_mgmt__get_session` that it runs Opus 5.6 at medium. If the app capped or changed it, tell the user; do not change this session's own model.
 
 Create the progress artifact (step 6) right after starting it.
 
